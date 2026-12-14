@@ -84,3 +84,23 @@ def test_format(yeardigits: int, datestring: str, expected: Optional[date], form
             date_isoformat(expected, format, yeardigits)  # type: ignore [arg-type]
     else:
         assert date_isoformat(expected, format, yeardigits) == datestring
+
+
+@pytest.mark.parametrize(
+    "datestring",
+    [
+        "2024-00-10",
+        "2024-13-01",
+        "2024-W00-1",
+        "2024-W54-1",
+        "2024-W01-0",
+        "2024-W01-8",
+        "2024-000",
+        "2023-366",
+        "2024-367",
+    ],
+)
+def test_parse_invalid_components(datestring: str):
+    """Out-of-range month/week/weekday/ordinal components must not roll over."""
+    with pytest.raises(ValueError):
+        parse_date(datestring)

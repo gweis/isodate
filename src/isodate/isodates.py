@@ -158,9 +158,13 @@ def parse_date(
             if "month" not in groups:  # weekdate or ordinal date
                 ret = date(sign * int(groups["year"]), 1, 1)
                 if "week" in groups:
+                    if not 1 <= int(groups["week"]) <= 53:
+                        raise ValueError("week must be in 1..53")
                     isotuple = ret.isocalendar()
                     if "day" in groups:
-                        days = int(groups["day"] or 1)
+                        days = int(groups["day"])
+                        if not 1 <= days <= 7:
+                            raise ValueError("weekday must be in 1..7")
                     else:
                         days = 1
                     # if first week in year, do weeks-1
@@ -169,7 +173,13 @@ def parse_date(
                         days=-isotuple[2] + days,
                     )
                 elif "day" in groups:  # ordinal date
-                    return ret + timedelta(days=int(groups["day"]) - 1)
+                    ordinal_day = int(groups["day"])
+                    is_leap = ret.year % 4 == 0 and (
+                        ret.year % 100 != 0 or ret.year % 400 == 0
+                    )
+                    if not 1 <= ordinal_day <= (366 if is_leap else 365):
+                        raise ValueError("ordinal day out of range for year")
+                    return ret + timedelta(days=ordinal_day - 1)
                 else:  # year date
                     return ret.replace(month=defaultmonth, day=defaultday)
             # year-, month-, or complete date
@@ -177,7 +187,10 @@ def parse_date(
                 day = defaultday
             else:
                 day = int(groups["day"])
-            return date(sign * int(groups["year"]), int(groups["month"]) or defaultmonth, day)
+            month = int(groups["month"])
+            if not 1 <= month <= 12:
+                raise ValueError("month must be in 1..12")
+            return date(sign * int(groups["year"]), month, day)
     raise ISO8601Error("Unrecognised ISO 8601 date format: %r" % datestring)
 
 
