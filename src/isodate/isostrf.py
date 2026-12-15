@@ -9,6 +9,7 @@ conforming strings.
 
 import re
 from datetime import date, time, timedelta
+from decimal import Decimal
 from typing import Callable, Union
 
 from isodate.duration import Duration
@@ -90,6 +91,17 @@ STRF_D_MAP: dict[str, Callable[[Union[timedelta, Duration], int], str]] = {
 }
 
 
+def _fmt_number(value: Union[Decimal, float]) -> str:
+    """Format the absolute value of a duration's years or months.
+
+    A Decimal is written in fixed point, never with an exponent, and without
+    rounding it to the context precision.
+    """
+    if isinstance(value, Decimal):
+        return f"{value.copy_abs():f}"
+    return "%s" % abs(value)
+
+
 def _strfduration(tdt: Union[timedelta, Duration], format: str, yeardigits: int = 4) -> str:
     """This is the work method for timedelta and Duration instances.
 
@@ -104,9 +116,9 @@ def _strfduration(tdt: Union[timedelta, Duration], format: str, yeardigits: int 
             ret: list[str] = []
             if isinstance(tdt, Duration):
                 if tdt.years:
-                    ret.append("%sY" % abs(tdt.years))
+                    ret.append(_fmt_number(tdt.years) + "Y")
                 if tdt.months:
-                    ret.append("%sM" % abs(tdt.months))
+                    ret.append(_fmt_number(tdt.months) + "M")
             usecs = abs((tdt.days * 24 * 60 * 60 + tdt.seconds) * 1000000 + tdt.microseconds)
             seconds, usecs = divmod(usecs, 1000000)
             minutes, seconds = divmod(seconds, 60)
