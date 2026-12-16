@@ -90,6 +90,39 @@ This module can easily be installed with Python standard installation methods.
 
 Use *pip install isodate*.
 
+Examples
+--------
+
+Parse ISO 8601 strings into Python objects::
+
+    >>> import datetime
+    >>> import isodate
+    >>> isodate.parse_date("2024-01-15")
+    datetime.date(2024, 1, 15)
+    >>> isodate.parse_time("14:30:00")
+    datetime.time(14, 30)
+    >>> isodate.parse_datetime("2024-01-15T14:30:00+02:00")
+    datetime.datetime(2024, 1, 15, 14, 30, tzinfo=<FixedOffset '+02:00'>)
+    >>> isodate.parse_duration("P3DT4H30M")
+    datetime.timedelta(days=3, seconds=16200)
+    >>> isodate.parse_duration("P1Y2M")
+    isodate.duration.Duration(0, 0, 0, years=1, months=2)
+
+Format Python objects as ISO 8601 strings::
+
+    >>> isodate.date_isoformat(datetime.date(2024, 1, 15))
+    '2024-01-15'
+    >>> isodate.time_isoformat(datetime.time(14, 30, 0))
+    '14:30:00'
+    >>> isodate.datetime_isoformat(
+    ...     datetime.datetime(2024, 1, 15, 14, 30, tzinfo=isodate.UTC)
+    ... )
+    '2024-01-15T14:30:00Z'
+    >>> isodate.duration_isoformat(datetime.timedelta(days=3, hours=4))
+    'P3DT4H'
+    >>> isodate.duration_isoformat(isodate.Duration(years=1, months=2))
+    'P1Y2M'
+
 Limitations
 -----------
 
