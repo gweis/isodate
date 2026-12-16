@@ -1,6 +1,7 @@
 """Test cases for the isoduration module."""
 
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Optional, Union
 
 import pytest
@@ -424,6 +425,36 @@ def test_format():
     dur = Duration(years=3, months=7, days=23, hours=5, minutes=25, milliseconds=330)
     assert duration_isoformat(dur) == "P3Y7M23DT5H25M0.33S"
     assert duration_isoformat(-dur) == "-P3Y7M23DT5H25M0.33S"
+
+
+@pytest.mark.parametrize(
+    "duration, expectation",
+    [
+        # more digits than the default decimal context precision (28)
+        (
+            Duration(months=Decimal("12345678901234567890123456789")),
+            "P12345678901234567890123456789M",
+        ),
+        # str() of a Decimal uses an exponent below 1e-6 and for a positive exponent
+        (Duration(years=Decimal("0.0000001")), "P0.0000001Y"),
+        (Duration(years=Decimal("-0.0000001")), "-P0.0000001Y"),
+        (Duration(years=Decimal("1E+2")), "P100Y"),
+    ],
+)
+def test_format_years_months_without_exponent(duration, expectation):
+    """Years and months are written in fixed point, so the result parses back."""
+    assert duration_isoformat(duration) == expectation
+    parsed = parse_duration(expectation)
+    # Duration.__eq__ rounds to the context precision, so compare the fields
+    assert (parsed.years, parsed.months) == (duration.years, duration.months)
+
+
+def test_format_years_months_set_to_non_decimal():
+    """Years and months assigned directly as int or float still format."""
+    dur = Duration(years=1)
+    dur.years = 2
+    dur.months = 1.5
+    assert duration_isoformat(dur) == "P2Y1.5M"
 
 
 def test_equal():

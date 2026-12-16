@@ -7,6 +7,8 @@ CHANGES
 
 - Drop support for Python < 3.9
 - add type hints
+- duration_isoformat writes years and months in fixed point instead of scientific
+  notation (e.g. P0.0000001Y, not P1E-7Y), so the result parses back
 
 
 0.7.2 (2024-10-08)
