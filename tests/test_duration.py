@@ -456,3 +456,15 @@ def test_totimedelta():
     assert dur.totimedelta(datetime(2000, 2, 25)) == timedelta(60)
     assert dur.totimedelta(datetime(2001, 2, 25)) == timedelta(59)
     assert dur.totimedelta(datetime(2001, 3, 25)) == timedelta(61)
+
+
+def test_parse_large_seconds_keeps_microseconds():
+    # Converting the seconds field to float used to collapse these two
+    # durations onto the same timedelta.
+    base = parse_duration("PT10000000000S")
+    assert parse_duration("PT10000000000.000001S") - base == timedelta(
+        microseconds=1
+    )
+    assert parse_duration("PT10000000000.000002S") - base == timedelta(
+        microseconds=2
+    )
