@@ -6,7 +6,7 @@ format timedelta or Duration instances as ISO conforming strings.
 
 import re
 from datetime import date, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Union, Optional
 
 from isodate.duration import Duration
@@ -93,34 +93,31 @@ def parse_duration(
         if key not in ("separator", "sign"):
             if val is None:
                 groups[key] = "0n"
-            # print groups[key]
-            if key in ("years", "months"):
-                groups[key] = Decimal(groups[key][:-1].replace(",", "."))
-            else:
-                # these values are passed into a timedelta object,
-                # which works with floats.
-                groups[key] = float(groups[key][:-1].replace(",", "."))
+            # Use Decimal for every component: converting to float first
+            # loses precision for large values, e.g. the microseconds in
+            # "PT10000000000.000001S".
+            groups[key] = Decimal(groups[key][:-1].replace(",", "."))
+    # timedelta does not accept Decimal, so convert the exact total to
+    # whole microseconds (rounding half to even, like timedelta does
+    # for float arguments).
+    microseconds = int(
+        (
+            groups["weeks"] * 7 * 24 * 60 * 60 * 1000000
+            + groups["days"] * 24 * 60 * 60 * 1000000
+            + groups["hours"] * 60 * 60 * 1000000
+            + groups["minutes"] * 60 * 1000000
+            + groups["seconds"] * 1000000
+        ).to_integral_value(rounding=ROUND_HALF_EVEN)
+    )
     if as_timedelta_if_possible and groups["years"] == 0 and groups["months"] == 0:
-        ret = timedelta(
-            # values have been converted to float or Decimal
-            days=groups["days"],  # type: ignore [arg-type]
-            hours=groups["hours"],  # type: ignore [arg-type]
-            minutes=groups["minutes"],  # type: ignore [arg-type]
-            seconds=groups["seconds"],  # type: ignore [arg-type]
-            weeks=groups["weeks"],  # type: ignore [arg-type]
-        )
+        ret = timedelta(microseconds=microseconds)
         if groups["sign"] == "-":
             ret = timedelta(0) - ret
     else:
         ret = Duration(
-            # values have been converted to float or Decimal
-            years=groups["years"],  # type: ignore [arg-type]
-            months=groups["months"],  # type: ignore [arg-type]
-            days=groups["days"],  # type: ignore [arg-type]
-            hours=groups["hours"],  # type: ignore [arg-type]
-            minutes=groups["minutes"],  # type: ignore [arg-type]
-            seconds=groups["seconds"],  # type: ignore [arg-type]
-            weeks=groups["weeks"],  # type: ignore [arg-type]
+            years=groups["years"],
+            months=groups["months"],
+            microseconds=microseconds,
         )
         if groups["sign"] == "-":
             ret = Duration(0) - ret
